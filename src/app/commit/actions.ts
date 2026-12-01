@@ -7,6 +7,24 @@ import { COMMITMENT_BODY, COMMITMENT_ITEMS } from "@/lib/supabase/commitments";
 export async function createCommitment() {
   const { supabase, user } = await requireUser();
 
+  // One active commitment at a time (see getActiveCommitment). Without this
+  // check, every extra tap on "Commit to this week" added another active row,
+  // and completing one just surfaced the next duplicate.
+  const { count, error: countError } = await supabase
+    .from("commitments")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("status", "active");
+
+  if (countError) {
+    console.error("Failed to check for an active commitment", countError);
+  }
+
+  if (count) {
+    revalidatePath("/commit");
+    return;
+  }
+
   const { error } = await supabase
     .from("commitments")
     .insert({ user_id: user.id, body: COMMITMENT_BODY });

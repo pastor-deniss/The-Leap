@@ -1,5 +1,5 @@
 import { CheckCircle2, Circle, Compass, Flag } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { HubCard } from "@/components/hub-card";
 import { BackLink } from "@/components/back-link";
 import { PatternCorner } from "@/components/pattern-bg";
@@ -113,8 +113,7 @@ export default async function CommitPage() {
           </div>
 
           <form action={completeCommitment.bind(null, active.id)}>
-            <Button
-              type="submit"
+            <SubmitButton
               size="lg"
               className="w-full rounded-full"
               disabled={!allDone}
@@ -123,7 +122,7 @@ export default async function CommitPage() {
               {allDone
                 ? t.markAsKept
                 : t.checkAllToMarkAsKept(COMMITMENT_ITEMS.length)}
-            </Button>
+            </SubmitButton>
           </form>
         </div>
       ) : (
@@ -150,9 +149,9 @@ export default async function CommitPage() {
           </div>
 
           <form action={createCommitment}>
-            <Button type="submit" size="lg" className="w-full rounded-full">
+            <SubmitButton size="lg" className="w-full rounded-full">
               {t.commitToThisWeek}
-            </Button>
+            </SubmitButton>
           </form>
         </div>
       )}
