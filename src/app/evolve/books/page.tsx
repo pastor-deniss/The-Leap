@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Library, PenLine, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -308,9 +309,9 @@ export default async function BooksPage(props: PageProps<"/evolve/books">) {
               <input type="checkbox" name="agreement" required className="mt-0.5" />
               {t.application.agreement}
             </label>
-            <Button type="submit" size="sm">
+            <SubmitButton size="sm">
               {application ? t.application.resubmit : t.application.submit}
-            </Button>
+            </SubmitButton>
           </form>
         )}
       </main>
@@ -422,12 +423,12 @@ export default async function BooksPage(props: PageProps<"/evolve/books">) {
           {t.submission.rightsAttestation}
         </label>
         <div className="flex justify-end gap-2">
-          <Button type="submit" name="intent" value="draft" size="sm" variant="outline">
+          <SubmitButton name="intent" value="draft" size="sm" variant="outline">
             {t.submission.saveDraft}
-          </Button>
-          <Button type="submit" name="intent" value="submit" size="sm">
+          </SubmitButton>
+          <SubmitButton name="intent" value="submit" size="sm">
             {t.submission.submitForReview}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 

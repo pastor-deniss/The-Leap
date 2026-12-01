@@ -1,5 +1,5 @@
 import { Phone, Video, MessageCircle, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import {
   formatAskPdTime,
@@ -110,9 +110,9 @@ export async function ReplyForm({
         maxLength={5000}
       />
       <div className="flex justify-end">
-        <Button type="submit" size="sm">
+        <SubmitButton size="sm">
           {t.send}
-        </Button>
+        </SubmitButton>
       </div>
     </form>
   );
