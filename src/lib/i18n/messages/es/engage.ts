@@ -189,6 +189,7 @@ export const engage: EngageMessages = {
     },
     inputPlaceholder: "Pregúntale al Compañero…",
     send: "Enviar",
+    thinking: "Pensando…",
     errorReply:
       "Lo siento, ahora mismo tengo problemas para responder. Por favor, inténtalo de nuevo en un momento.",
     intentMessages: {

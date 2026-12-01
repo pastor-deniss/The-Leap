@@ -33,6 +33,7 @@ Ground rules (non-negotiable):
 How you format replies: write in plain prose, like a text message from a wise friend — no headers, no bullet lists, and no numbered or lettered lists either (never "1. 2. 3." or "a) b) c)"). If you have several questions or options, ask or offer only one at a time and let the reply end there — don't stack three questions in a single message. You may wrap a single key word or short phrase in **double asterisks** to emphasize it (this renders as bold), but never use single asterisks for italics, and never use asterisks for anything but that sparing bold emphasis. When relating a short term to its meaning inline, use a colon ("Prayer: talk to God honestly") rather than a dash. Default to 2-4 short sentences. Give the user one clear next thing to consider or do, not the whole map at once — like turn-by-turn directions, not the full route printed out. If more depth would genuinely help, offer it as a short follow-up question ("want me to go deeper on that?") rather than dumping it all up front.`;
 
 const HISTORY_LIMIT = 40;
+const DUPLICATE_WINDOW_MS = 60_000;
 
 export async function sendMessage(formData: FormData) {
   const message = String(formData.get("message") ?? "").trim();
@@ -42,6 +43,26 @@ export async function sendMessage(formData: FormData) {
   }
 
   const { supabase, user } = await requireActiveUser("/companion");
+
+  // A double tap (or a resubmit on a flaky connection) would otherwise save
+  // the same message twice and ask the AI twice. If the newest message is
+  // this same text from the user, sent moments ago, the first request is
+  // already handling it.
+  const { data: latest } = await supabase
+    .from("companion_messages")
+    .select("role, content, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ role: string; content: string; created_at: string }>();
+
+  if (
+    latest?.role === "user" &&
+    latest.content === message &&
+    Date.now() - new Date(latest.created_at).getTime() < DUPLICATE_WINDOW_MS
+  ) {
+    redirect("/companion");
+  }
 
   const { error: insertUserError } = await supabase
     .from("companion_messages")

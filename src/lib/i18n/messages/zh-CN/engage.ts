@@ -185,6 +185,7 @@ export const engage: EngageMessages = {
     },
     inputPlaceholder: "问问伙伴…",
     send: "发送",
+    thinking: "正在思考…",
     errorReply: "抱歉，我现在暂时无法回复——请稍后再试。",
     intentMessages: {
       "new-believer":

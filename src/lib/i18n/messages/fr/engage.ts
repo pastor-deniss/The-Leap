@@ -190,6 +190,7 @@ export const engage: EngageMessages = {
     },
     inputPlaceholder: "Demande au Compagnon…",
     send: "Envoyer",
+    thinking: "Réflexion…",
     errorReply:
       "Désolé, j'ai du mal à répondre pour le moment — réessaie dans un instant.",
     intentMessages: {

@@ -190,6 +190,7 @@ export const engage: EngageMessages = {
     },
     inputPlaceholder: "Muulize Rafiki…",
     send: "Tuma",
+    thinking: "Inafikiri…",
     errorReply:
       "Samahani, ninapata shida kujibu kwa sasa — tafadhali jaribu tena baada ya muda mfupi.",
     intentMessages: {

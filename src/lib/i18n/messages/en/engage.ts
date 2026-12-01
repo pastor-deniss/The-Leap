@@ -196,6 +196,7 @@ export const engage = {
     },
     inputPlaceholder: "Ask the Companion…",
     send: "Send",
+    thinking: "Thinking…",
     /** Saved as the Companion's reply when the AI call fails. */
     errorReply:
       "Sorry, I'm having trouble responding right now — please try again in a moment.",

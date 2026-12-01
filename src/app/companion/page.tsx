@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { BookOpen, Compass, HeartHandshake, Send, Sparkles, Trash2, UserRound } from "lucide-react";
+import { BookOpen, Compass, HeartHandshake, Sparkles, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Textarea } from "@/components/ui/textarea";
 import { PatternBorder } from "@/components/pattern-bg";
 import { requireUser } from "@/lib/supabase/authorize";
@@ -10,6 +11,7 @@ import { getLocale } from "@/lib/i18n/get-locale";
 import { wordSpace } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { clearConversation, sendMessage } from "./actions";
+import { PendingExchange, QuickPromptButton, SendButton } from "./pending";
 
 type MessageRow = {
   id: string;
@@ -122,9 +124,9 @@ export default async function CompanionPage(
                 {t.cancel}
               </Button>
               <form action={clearConversation}>
-                <Button type="submit" size="sm" variant="destructive">
+                <SubmitButton size="sm" variant="destructive">
                   {t.yesClear}
-                </Button>
+                </SubmitButton>
               </form>
             </div>
           </div>
@@ -166,13 +168,10 @@ export default async function CompanionPage(
                 return (
                   <form key={key} action={sendMessage}>
                     <input type="hidden" name="message" value={label} />
-                    <button
-                      type="submit"
-                      className="flex w-full items-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-start text-sm hover:bg-muted"
-                    >
+                    <QuickPromptButton thinkingLabel={t.thinking}>
                       <Icon className="size-4 text-primary" />
                       {label}
-                    </button>
+                    </QuickPromptButton>
                   </form>
                 );
               })}
@@ -193,23 +192,19 @@ export default async function CompanionPage(
         ))}
       </div>
 
-      <form action={sendMessage} className="flex items-end gap-2">
-        <Textarea
-          name="message"
-          placeholder={t.inputPlaceholder}
-          defaultValue={intentMessage}
-          required
-          rows={1}
-          className="flex-1 rounded-full"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          className="rounded-full"
-          aria-label={t.send}
-        >
-          <Send className="size-4" />
-        </Button>
+      <form action={sendMessage} className="flex flex-col gap-3">
+        <PendingExchange thinkingLabel={t.thinking} />
+        <div className="flex items-end gap-2">
+          <Textarea
+            name="message"
+            placeholder={t.inputPlaceholder}
+            defaultValue={intentMessage}
+            required
+            rows={1}
+            className="flex-1 rounded-full"
+          />
+          <SendButton label={t.send} />
+        </div>
       </form>
     </main>
   );

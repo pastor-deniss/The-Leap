@@ -193,6 +193,7 @@ export const engage: EngageMessages = {
     },
     inputPlaceholder: "Frag den Begleiter…",
     send: "Senden",
+    thinking: "Denkt nach…",
     errorReply:
       "Entschuldige, ich kann gerade nicht antworten – bitte versuche es gleich noch einmal.",
     intentMessages: {
