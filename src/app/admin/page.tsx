@@ -14,6 +14,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { BackLink } from "@/components/back-link";
 import { PatternCorner } from "@/components/pattern-bg";
 import { Input } from "@/components/ui/input";
@@ -1017,9 +1018,9 @@ async function BooksAdmin() {
                       app.user_id,
                     )}
                   >
-                    <Button type="submit" size="sm">
+                    <SubmitButton size="sm">
                       {t.books.approve}
-                    </Button>
+                    </SubmitButton>
                   </form>
                   <form
                     action={requestAuthorInfo.bind(null, app.id)}
@@ -1030,9 +1031,9 @@ async function BooksAdmin() {
                       placeholder={t.books.whatsMissing}
                       className="h-8 w-40"
                     />
-                    <Button type="submit" size="sm" variant="outline">
+                    <SubmitButton size="sm" variant="outline">
                       {t.books.requestInfo}
-                    </Button>
+                    </SubmitButton>
                   </form>
                   <form
                     action={rejectAuthorApplication.bind(null, app.id)}
@@ -1043,9 +1044,9 @@ async function BooksAdmin() {
                       placeholder={t.books.reasonOptional}
                       className="h-8 w-40"
                     />
-                    <Button type="submit" size="sm" variant="destructive">
+                    <SubmitButton size="sm" variant="destructive">
                       {t.books.reject}
-                    </Button>
+                    </SubmitButton>
                   </form>
                 </div>
               </div>
@@ -1109,9 +1110,9 @@ async function BooksAdmin() {
                 </div>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <form action={approveBook.bind(null, b.id)}>
-                    <Button type="submit" size="sm">
+                    <SubmitButton size="sm">
                       {t.books.approve}
-                    </Button>
+                    </SubmitButton>
                   </form>
                   <form
                     action={requestBookChanges.bind(null, b.id)}
@@ -1122,9 +1123,9 @@ async function BooksAdmin() {
                       placeholder={t.books.whatNeedsToChange}
                       className="h-8 w-48"
                     />
-                    <Button type="submit" size="sm" variant="outline">
+                    <SubmitButton size="sm" variant="outline">
                       {t.books.requestChanges}
-                    </Button>
+                    </SubmitButton>
                   </form>
                   <form
                     action={rejectBook.bind(null, b.id)}
@@ -1135,9 +1136,9 @@ async function BooksAdmin() {
                       placeholder={t.books.reasonOptional}
                       className="h-8 w-40"
                     />
-                    <Button type="submit" size="sm" variant="destructive">
+                    <SubmitButton size="sm" variant="destructive">
                       {t.books.reject}
-                    </Button>
+                    </SubmitButton>
                   </form>
                 </div>
               </div>
@@ -1158,9 +1159,9 @@ async function BooksAdmin() {
             {approved.map((b) => (
               <BookAdminRow key={b.id} book={b} t={t}>
                 <form action={publishBook.bind(null, b.id)}>
-                  <Button type="submit" size="xs">
+                  <SubmitButton size="xs">
                     {t.shared.publish}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </BookAdminRow>
             ))}
@@ -1180,9 +1181,9 @@ async function BooksAdmin() {
             {published.map((b) => (
               <BookAdminRow key={b.id} book={b} t={t}>
                 <form action={unpublishBook.bind(null, b.id)}>
-                  <Button type="submit" size="xs" variant="ghost">
+                  <SubmitButton size="xs" variant="ghost">
                     {t.shared.unpublish}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </BookAdminRow>
             ))}
@@ -1202,9 +1203,9 @@ async function BooksAdmin() {
             {unpublished.map((b) => (
               <BookAdminRow key={b.id} book={b} t={t}>
                 <form action={publishBook.bind(null, b.id)}>
-                  <Button type="submit" size="xs">
+                  <SubmitButton size="xs">
                     {t.shared.publish}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </BookAdminRow>
             ))}
@@ -1278,9 +1279,9 @@ function BookAdminRow({
             }
             className="h-8 w-20"
           />
-          <Button type="submit" size="xs" variant="outline">
+          <SubmitButton size="xs" variant="outline">
             {t.books.setPrice}
-          </Button>
+          </SubmitButton>
         </form>
         {children}
       </div>

@@ -442,7 +442,8 @@ export async function requestBookChanges(bookId: string, formData: FormData) {
   const { error } = await supabase
     .from("books")
     .update({ status: "changes_requested", review_notes: reviewNotes })
-    .eq("id", bookId);
+    .eq("id", bookId)
+    .eq("status", "pending_review");
 
   if (error) {
     console.error("Failed to request book changes", error);
@@ -459,7 +460,8 @@ export async function rejectBook(bookId: string, formData: FormData) {
   const { error } = await supabase
     .from("books")
     .update({ status: "rejected", review_notes: reviewNotes })
-    .eq("id", bookId);
+    .eq("id", bookId)
+    .eq("status", "pending_review");
 
   if (error) {
     console.error("Failed to reject book", error);
@@ -474,7 +476,8 @@ export async function approveBook(bookId: string) {
   const { error } = await supabase
     .from("books")
     .update({ status: "approved", review_notes: null })
-    .eq("id", bookId);
+    .eq("id", bookId)
+    .eq("status", "pending_review");
 
   if (error) {
     console.error("Failed to approve book", error);
@@ -489,7 +492,8 @@ export async function publishBook(bookId: string) {
   const { error } = await supabase
     .from("books")
     .update({ status: "published" })
-    .eq("id", bookId);
+    .eq("id", bookId)
+    .in("status", ["approved", "unpublished"]);
 
   if (error) {
     console.error("Failed to publish book", error);
@@ -504,7 +508,8 @@ export async function unpublishBook(bookId: string) {
   const { error } = await supabase
     .from("books")
     .update({ status: "unpublished" })
-    .eq("id", bookId);
+    .eq("id", bookId)
+    .eq("status", "published");
 
   if (error) {
     console.error("Failed to unpublish book", error);
