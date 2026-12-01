@@ -552,9 +552,9 @@ async function ModerationQueue() {
                   "restored",
                 )}
               >
-                <Button type="submit" size="sm" variant="outline" className="w-full">
+                <SubmitButton size="sm" variant="outline" className="w-full">
                   {t.moderation.restore}
-                </Button>
+                </SubmitButton>
               </form>
               <form
                 action={resolveReport.bind(
@@ -565,25 +565,23 @@ async function ModerationQueue() {
                   "removed",
                 )}
               >
-                <Button
-                  type="submit"
+                <SubmitButton
                   size="sm"
                   variant="destructive"
                   className="w-full"
                 >
                   {t.moderation.remove}
-                </Button>
+                </SubmitButton>
               </form>
               {!isCrisis && content?.user_id && (
                 <form action={banUser.bind(null, content.user_id)}>
-                  <Button
-                    type="submit"
+                  <SubmitButton
                     size="sm"
                     variant="destructive"
                     className="w-full"
                   >
                     {t.moderation.banUser}
-                  </Button>
+                  </SubmitButton>
                 </form>
               )}
             </div>
@@ -705,9 +703,9 @@ async function UsersList() {
                   <div className="flex flex-col items-end gap-1.5">
                   {p.role !== "admin" && !p.is_banned && (
                     <form action={setPdTeamMember.bind(null, p.id, p.role !== "pastor")}>
-                      <Button type="submit" size="sm" variant="outline">
+                      <SubmitButton size="sm" variant="outline">
                         {p.role === "pastor" ? t.users.removeFromPdTeam : t.users.addToPdTeam}
-                      </Button>
+                      </SubmitButton>
                     </form>
                   )}
                   <form
@@ -716,13 +714,12 @@ async function UsersList() {
                       p.id,
                     )}
                   >
-                    <Button
-                      type="submit"
+                    <SubmitButton
                       size="sm"
                       variant={p.is_banned ? "outline" : "destructive"}
                     >
                       {p.is_banned ? t.users.unban : t.users.ban}
-                    </Button>
+                    </SubmitButton>
                   </form>
                   </div>
                 </td>
@@ -853,9 +850,9 @@ async function DevotionsAdmin({ editId }: { editId: string | undefined }) {
               {t.shared.cancel}
             </Button>
           )}
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {editing ? t.shared.saveChanges : t.devotions.create}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -908,9 +905,9 @@ async function DevotionsAdmin({ editId }: { editId: string | undefined }) {
                         {t.shared.edit}
                       </Button>
                       <form action={deleteDevotion.bind(null, d.id)}>
-                        <Button type="submit" size="xs" variant="ghost">
+                        <SubmitButton size="xs" variant="ghost">
                           {t.shared.delete}
-                        </Button>
+                        </SubmitButton>
                       </form>
                     </div>
                   </div>
@@ -1395,9 +1392,9 @@ async function ChurchesAdmin({ editId }: { editId: string | undefined }) {
               {t.shared.cancel}
             </Button>
           )}
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {editing ? t.shared.saveChanges : t.churches.create}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -1428,9 +1425,9 @@ async function ChurchesAdmin({ editId }: { editId: string | undefined }) {
                   {t.shared.edit}
                 </Button>
                 <form action={deleteChurch.bind(null, c.id)}>
-                  <Button type="submit" size="xs" variant="ghost">
+                  <SubmitButton size="xs" variant="ghost">
                     {t.shared.delete}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </div>
             </div>
@@ -1565,9 +1562,9 @@ async function OpportunitiesAdmin({
               {t.shared.cancel}
             </Button>
           )}
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {editing ? t.shared.saveChanges : t.opportunities.create}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -1603,9 +1600,9 @@ async function OpportunitiesAdmin({
                   {t.shared.edit}
                 </Button>
                 <form action={deleteServiceOpportunity.bind(null, o.id)}>
-                  <Button type="submit" size="xs" variant="ghost">
+                  <SubmitButton size="xs" variant="ghost">
                     {t.shared.delete}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </div>
             </div>
@@ -1679,9 +1676,9 @@ async function AnnouncementsAdmin({
               {t.shared.cancel}
             </Button>
           )}
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {editing ? t.shared.saveChanges : t.announcements.create}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -1747,9 +1744,9 @@ async function AnnouncementsAdmin({
                       </Button>
                       {m.status === "active" ? (
                         <form action={archiveAnnouncement.bind(null, m.id)}>
-                          <Button type="submit" size="xs" variant="ghost">
+                          <SubmitButton size="xs" variant="ghost">
                             {t.announcements.archive}
-                          </Button>
+                          </SubmitButton>
                         </form>
                       ) : (
                         <form
@@ -1764,15 +1761,15 @@ async function AnnouncementsAdmin({
                             aria-label={t.announcements.daysToRun}
                             className="h-6 w-14 px-1.5 text-xs"
                           />
-                          <Button type="submit" size="xs">
+                          <SubmitButton size="xs">
                             {t.announcements.activate}
-                          </Button>
+                          </SubmitButton>
                         </form>
                       )}
                       <form action={deleteAnnouncement.bind(null, m.id)}>
-                        <Button type="submit" size="xs" variant="ghost">
+                        <SubmitButton size="xs" variant="ghost">
                           {t.shared.delete}
-                        </Button>
+                        </SubmitButton>
                       </form>
                     </div>
                   </div>
@@ -1919,9 +1916,9 @@ async function JourneysAdmin({
               {t.shared.cancel}
             </Button>
           )}
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {editing ? t.shared.saveChanges : t.journeys.create}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
 
@@ -1969,21 +1966,21 @@ async function JourneysAdmin({
                 </Button>
                 {j.status === "published" ? (
                   <form action={unpublishJourney.bind(null, j.id)}>
-                    <Button type="submit" size="xs" variant="ghost">
+                    <SubmitButton size="xs" variant="ghost">
                       {t.shared.unpublish}
-                    </Button>
+                    </SubmitButton>
                   </form>
                 ) : (
                   <form action={publishJourney.bind(null, j.id)}>
-                    <Button type="submit" size="xs">
+                    <SubmitButton size="xs">
                       {t.shared.publish}
-                    </Button>
+                    </SubmitButton>
                   </form>
                 )}
                 <form action={deleteJourney.bind(null, j.id)}>
-                  <Button type="submit" size="xs" variant="ghost">
+                  <SubmitButton size="xs" variant="ghost">
                     {t.shared.delete}
-                  </Button>
+                  </SubmitButton>
                 </form>
               </div>
             </div>
@@ -2214,9 +2211,9 @@ async function JourneyDayEditor({
           >
             {t.shared.cancel}
           </Button>
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm">
             {t.journeyDayEditor.saveDay}
-          </Button>
+          </SubmitButton>
         </div>
       </form>
     </div>

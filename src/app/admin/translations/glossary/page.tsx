@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
-import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { requireAdmin } from "@/lib/supabase/authorize";
 import { getLocale } from "@/lib/i18n/get-locale";
@@ -68,7 +68,7 @@ export default async function GlossaryPage(props: PageProps<"/admin/translations
         <Input name="approved_term" placeholder={g.approved} aria-label={g.approved} required lang={locale} />
         <Input name="notes" placeholder={g.notes} aria-label={g.notes} />
         {kindSelect("theology")}
-        <Button type="submit" size="sm">{g.add}</Button>
+        <SubmitButton size="sm">{g.add}</SubmitButton>
       </form>
 
       <ul className="space-y-2">
@@ -81,13 +81,13 @@ export default async function GlossaryPage(props: PageProps<"/admin/translations
               <Input name="approved_term" defaultValue={term.approved_term} aria-label={g.approved} required lang={locale} />
               <Input name="notes" defaultValue={term.notes ?? ""} aria-label={g.notes} />
               {kindSelect(term.kind)}
-              <Button type="submit" size="sm" variant="outline">{g.save}</Button>
+              <SubmitButton size="sm" variant="outline">{g.save}</SubmitButton>
             </form>
             <form action={deleteGlossaryTerm} className="mt-1 flex justify-end">
               <input type="hidden" name="id" value={term.id} />
-              <Button type="submit" size="sm" variant="ghost" className="text-destructive">
+              <SubmitButton size="sm" variant="ghost" className="text-destructive">
                 {g.delete}
-              </Button>
+              </SubmitButton>
             </form>
           </li>
         ))}

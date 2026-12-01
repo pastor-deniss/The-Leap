@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -134,21 +135,21 @@ export function TranslationEditor({
       <div className="flex flex-wrap gap-2">
         {published ? (
           <>
-            <Button type="submit" name="intent" value="publish">
+            <SubmitButton name="intent" value="publish">
               {labels.publishUpdate}
-            </Button>
-            <Button type="submit" name="intent" value="unpublish" variant="outline">
+            </SubmitButton>
+            <SubmitButton name="intent" value="unpublish" variant="outline">
               {labels.unpublish}
-            </Button>
+            </SubmitButton>
           </>
         ) : (
           <>
-            <Button type="submit" name="intent" value="publish">
+            <SubmitButton name="intent" value="publish">
               {labels.publish}
-            </Button>
-            <Button type="submit" name="intent" value="save" variant="outline">
+            </SubmitButton>
+            <SubmitButton name="intent" value="save" variant="outline">
               {labels.saveDraft}
-            </Button>
+            </SubmitButton>
           </>
         )}
       </div>
@@ -159,9 +160,9 @@ export function TranslationEditor({
           <div className="mt-3 space-y-2">
             <Label htmlFor="review_note">{labels.sendBackNote}</Label>
             <Textarea id="review_note" name="review_note" rows={3} />
-            <Button type="submit" name="intent" value="send_back" variant="outline" size="sm">
+            <SubmitButton name="intent" value="send_back" variant="outline" size="sm">
               {labels.sendBack}
-            </Button>
+            </SubmitButton>
           </div>
         </details>
       )}
