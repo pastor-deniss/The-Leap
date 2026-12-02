@@ -5,6 +5,14 @@
 // reappears every N occurrences of that weekday (e.g. 3 images per weekday
 // means this Tuesday's photo comes back around in 3 weeks), rather than
 // showing the exact same picture every single week.
+// Photos (Unsplash License, free to use), unsplash.com/photos/<id>:
+//   sunday-1    _6HzPU9Hyfg  arms open to the sunrise
+//   monday-1    iLrMmnIL8x4  stepping stones across a river
+//   tuesday-1   1HguxfzTG28  leaping up a hillside
+//   wednesday-1 ZvgKHCUtaPM  one hiker pulling another up
+//   thursday-1  U3C79SeHa7k  mid-leap off a rock at sunset
+//   friday-1    BIk2ANMmNz4  friends jumping together at sunrise
+//   saturday-1  h6gmRbyDVQg  fist raised to the sunset
 const JOURNEY_COMPLETE_IMAGE_POOLS: Record<number, string[]> = {
   0: ["/images/journey-complete/sunday-1.jpg"],
   1: ["/images/journey-complete/monday-1.jpg"],
