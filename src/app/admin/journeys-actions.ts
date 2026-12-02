@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/authorize";
 import { translateInBackground } from "@/lib/localization/auto-translate";
+import { toSlug } from "@/lib/slug";
 
 function journeyFields(formData: FormData) {
   return {
-    slug: String(formData.get("slug") ?? "").trim(),
+    slug: toSlug(String(formData.get("slug") ?? "")),
     title: String(formData.get("title") ?? "").trim(),
     purpose: String(formData.get("purpose") ?? "").trim(),
     teaser: String(formData.get("teaser") ?? "").trim() || null,
