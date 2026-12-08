@@ -2,7 +2,8 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { parsePriceCents } from "@/lib/book-price";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection, requireLeadAdmin } from "@/lib/supabase/authorize";
+import { requireLeadOrRequestApproval } from "@/lib/admin-approvals";
 import { translateInBackground } from "@/lib/localization/auto-translate";
 import {
   ANNOUNCEMENT_IMAGE_BUCKET,
@@ -29,7 +30,7 @@ export async function resolveReport(
   targetId: string,
   resolution: "restored" | "removed",
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("queue");
 
   const table = TABLE_BY_TYPE[targetType];
   const newStatus =
@@ -59,7 +60,7 @@ export async function resolveReport(
 }
 
 export async function banUser(userId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection(["queue", "users"]);
 
   const { error } = await supabase.rpc("set_user_banned", {
     p_user_id: userId,
@@ -76,7 +77,7 @@ export async function banUser(userId: string) {
 // Adds or removes someone from the PD team (role 'pastor'), who can read
 // and answer Ask PD messages. Admins are always on the team.
 export async function setPdTeamMember(userId: string, isMember: boolean) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("users");
 
   const { error } = await supabase.rpc("set_pd_team_member", {
     p_user_id: userId,
@@ -91,7 +92,7 @@ export async function setPdTeamMember(userId: string, isMember: boolean) {
 }
 
 export async function unbanUser(userId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("users");
 
   const { error } = await supabase.rpc("set_user_banned", {
     p_user_id: userId,
@@ -118,12 +119,23 @@ function devotionFields(formData: FormData) {
   };
 }
 
+// A publish date (today or later) puts a devotion live, so for anyone but a
+// Lead admin the devotion is saved as a draft and the date goes to a Lead
+// admin for approval. Editing a devotion without changing its date needs
+// no approval.
 export async function createDevotion(formData: FormData) {
-  const { supabase, user } = await requireAdmin();
+  const { supabase, user, isLead } = await requireAdminSection("devotions");
+
+  const fields = devotionFields(formData);
+  const needsApproval = !isLead && fields.publish_date !== null;
 
   const { data, error } = await supabase
     .from("devotions")
-    .insert({ ...devotionFields(formData), author_id: user.id })
+    .insert({
+      ...fields,
+      publish_date: needsApproval ? null : fields.publish_date,
+      author_id: user.id,
+    })
     .select("id")
     .single();
 
@@ -133,14 +145,35 @@ export async function createDevotion(formData: FormData) {
   translateInBackground(supabase, "devotion", data?.id);
 
   revalidatePath("/admin");
+
+  if (needsApproval && data?.id) {
+    await requireLeadOrRequestApproval(supabase, isLead, "publish_devotion", data.id, {
+      publish_date: fields.publish_date,
+    });
+  }
 }
 
 export async function updateDevotion(id: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("devotions");
+
+  const fields = devotionFields(formData);
+
+  const { data: current } = await supabase
+    .from("devotions")
+    .select("publish_date")
+    .eq("id", id)
+    .maybeSingle<{ publish_date: string | null }>();
+
+  const dateChanged = (current?.publish_date ?? null) !== fields.publish_date;
+  const needsApproval = !isLead && dateChanged && fields.publish_date !== null;
 
   const { error } = await supabase
     .from("devotions")
-    .update(devotionFields(formData))
+    .update({
+      ...fields,
+      // Keep the current date until a Lead admin approves the new one.
+      publish_date: needsApproval ? (current?.publish_date ?? null) : fields.publish_date,
+    })
     .eq("id", id);
 
   if (error) {
@@ -150,10 +183,17 @@ export async function updateDevotion(id: string, formData: FormData) {
   }
 
   revalidatePath("/admin");
+
+  if (needsApproval) {
+    await requireLeadOrRequestApproval(supabase, isLead, "publish_devotion", id, {
+      publish_date: fields.publish_date,
+    });
+  }
 }
 
 export async function deleteDevotion(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("devotions");
+  await requireLeadOrRequestApproval(supabase, isLead, "delete_devotion", id);
 
   const { error } = await supabase.from("devotions").delete().eq("id", id);
 
@@ -204,7 +244,7 @@ function announcementFields(formData: FormData) {
 // to clear the image ("remove image" ticked), or undefined to leave the
 // existing image as it is.
 async function announcementImageUpdate(
-  supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
+  supabase: Awaited<ReturnType<typeof requireAdminSection>>["supabase"],
   formData: FormData,
 ): Promise<string | null | undefined> {
   const file = formData.get("image");
@@ -231,7 +271,7 @@ function revalidateAnnouncement() {
 }
 
 export async function createAnnouncement(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("prayer");
 
   const image_path = await announcementImageUpdate(supabase, formData);
 
@@ -249,17 +289,39 @@ export async function createAnnouncement(formData: FormData) {
   revalidateAnnouncement();
 }
 
+// A live announcement is already on everyone's Home screen, so for anyone
+// but a Lead admin an edit to one is held for approval (any new image is
+// uploaded now and attached to the request). Drafts edit freely.
 export async function updateAnnouncement(id: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("prayer");
 
   const image_path = await announcementImageUpdate(supabase, formData);
+  const changes = {
+    ...announcementFields(formData),
+    ...(image_path !== undefined ? { image_path } : {}),
+  };
+
+  if (!isLead) {
+    const { data: current } = await supabase
+      .from("prayer_movements")
+      .select("status")
+      .eq("id", id)
+      .maybeSingle<{ status: string }>();
+
+    if (current?.status === "active") {
+      await requireLeadOrRequestApproval(
+        supabase,
+        isLead,
+        "edit_live_announcement",
+        id,
+        { announcement: changes },
+      );
+    }
+  }
 
   const { error } = await supabase
     .from("prayer_movements")
-    .update({
-      ...announcementFields(formData),
-      ...(image_path !== undefined ? { image_path } : {}),
-    })
+    .update(changes)
     .eq("id", id);
 
   if (error) {
@@ -271,15 +333,64 @@ export async function updateAnnouncement(id: string, formData: FormData) {
   revalidateAnnouncement();
 }
 
+/**
+ * Approvals tab only: applies a held edit to a live announcement. Callable
+ * by Lead admins alone — anyone else would be the requester approving
+ * their own change.
+ */
+export async function applyApprovedAnnouncementEdit(
+  id: string,
+  changes: Record<string, unknown>,
+) {
+  const { supabase } = await requireLeadAdmin();
+
+  // The request's payload is written by the requester, so only the fields
+  // an edit can change are applied — never status or active_until.
+  const allowed = new Set([...Object.keys(announcementFields(new FormData())), "image_path"]);
+  const safeChanges = Object.fromEntries(
+    Object.entries(changes).filter(([key]) => allowed.has(key)),
+  );
+
+  const { error } = await supabase
+    .from("prayer_movements")
+    .update(safeChanges)
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to apply announcement edit", error);
+  } else {
+    translateInBackground(supabase, "announcement", id);
+  }
+
+  revalidateAnnouncement();
+}
+
+/** Approvals tab only: sets the publish date a Lead admin approved. */
+export async function applyApprovedDevotionDate(id: string, publishDate: string | null) {
+  const { supabase } = await requireLeadAdmin();
+
+  const { error } = await supabase
+    .from("devotions")
+    .update({ publish_date: publishDate })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to set approved devotion date", error);
+  }
+
+  revalidatePath("/admin");
+}
+
 // Each kind has a number of live slots on Home (one, or three for
 // adverts — see ANNOUNCEMENT_LIVE_LIMIT), and Home swipes between them.
 // Activating one when its kind is full archives the live one of that kind
 // closest to expiring.
 export async function activateAnnouncement(id: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("prayer");
 
   const daysRaw = Number.parseInt(String(formData.get("days") ?? ""), 10);
   const days = Number.isFinite(daysRaw) && daysRaw > 0 ? daysRaw : 7;
+  await requireLeadOrRequestApproval(supabase, isLead, "activate_announcement", id, { days });
   const activeUntil = new Date();
   activeUntil.setDate(activeUntil.getDate() + (days - 1));
   const activeUntilStr = activeUntil.toISOString().slice(0, 10);
@@ -338,7 +449,7 @@ export async function activateAnnouncement(id: string, formData: FormData) {
 }
 
 export async function archiveAnnouncement(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("prayer");
 
   const { error } = await supabase
     .from("prayer_movements")
@@ -353,7 +464,8 @@ export async function archiveAnnouncement(id: string) {
 }
 
 export async function deleteAnnouncement(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("prayer");
+  await requireLeadOrRequestApproval(supabase, isLead, "delete_announcement", id);
 
   const { error } = await supabase
     .from("prayer_movements")
@@ -371,7 +483,7 @@ export async function approveAuthorApplication(
   applicationId: string,
   userId: string,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const { error: appError } = await supabase
     .from("author_applications")
@@ -398,7 +510,7 @@ export async function rejectAuthorApplication(
   applicationId: string,
   formData: FormData,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const reviewNotes = String(formData.get("review_notes") ?? "").trim() || null;
 
@@ -418,7 +530,7 @@ export async function requestAuthorInfo(
   applicationId: string,
   formData: FormData,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const reviewNotes = String(formData.get("review_notes") ?? "").trim() || null;
 
@@ -435,7 +547,7 @@ export async function requestAuthorInfo(
 }
 
 export async function requestBookChanges(bookId: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const reviewNotes = String(formData.get("review_notes") ?? "").trim() || null;
 
@@ -453,7 +565,7 @@ export async function requestBookChanges(bookId: string, formData: FormData) {
 }
 
 export async function rejectBook(bookId: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const reviewNotes = String(formData.get("review_notes") ?? "").trim() || null;
 
@@ -471,7 +583,7 @@ export async function rejectBook(bookId: string, formData: FormData) {
 }
 
 export async function approveBook(bookId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("books");
 
   const { error } = await supabase
     .from("books")
@@ -487,7 +599,8 @@ export async function approveBook(bookId: string) {
 }
 
 export async function publishBook(bookId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("books");
+  await requireLeadOrRequestApproval(supabase, isLead, "publish_book", bookId);
 
   const { error } = await supabase
     .from("books")
@@ -503,7 +616,8 @@ export async function publishBook(bookId: string) {
 }
 
 export async function unpublishBook(bookId: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("books");
+  await requireLeadOrRequestApproval(supabase, isLead, "unpublish_book", bookId);
 
   const { error } = await supabase
     .from("books")
@@ -519,7 +633,10 @@ export async function unpublishBook(bookId: string) {
 }
 
 export async function updateBookPrice(bookId: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("books");
+  await requireLeadOrRequestApproval(supabase, isLead, "book_price", bookId, {
+    price_usd: String(formData.get("price_usd") ?? ""),
+  });
 
   const priceCents = parsePriceCents(String(formData.get("price_usd") ?? ""));
 
@@ -555,7 +672,7 @@ function churchFields(formData: FormData) {
 }
 
 export async function createChurch(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("churches");
 
   const { error } = await supabase.from("churches").insert(churchFields(formData));
 
@@ -567,7 +684,7 @@ export async function createChurch(formData: FormData) {
 }
 
 export async function updateChurch(id: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("churches");
 
   const { error } = await supabase
     .from("churches")
@@ -582,7 +699,8 @@ export async function updateChurch(id: string, formData: FormData) {
 }
 
 export async function deleteChurch(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("churches");
+  await requireLeadOrRequestApproval(supabase, isLead, "delete_church", id);
 
   const { error } = await supabase.from("churches").delete().eq("id", id);
 
@@ -609,7 +727,7 @@ function serviceOpportunityFields(formData: FormData) {
 }
 
 export async function createServiceOpportunity(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("opportunities");
 
   const { error } = await supabase
     .from("service_opportunities")
@@ -626,7 +744,7 @@ export async function updateServiceOpportunity(
   id: string,
   formData: FormData,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("opportunities");
 
   const { error } = await supabase
     .from("service_opportunities")
@@ -641,7 +759,8 @@ export async function updateServiceOpportunity(
 }
 
 export async function deleteServiceOpportunity(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("opportunities");
+  await requireLeadOrRequestApproval(supabase, isLead, "delete_opportunity", id);
 
   const { error } = await supabase
     .from("service_opportunities")

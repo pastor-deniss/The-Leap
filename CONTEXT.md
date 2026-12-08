@@ -72,6 +72,18 @@ _Avoid_: Support ticket, chat, contact form
 Pastor Deniss plus the pastors and coaches he approves (profile role `pastor`, or `admin`), who read and answer Ask PD requests from the shared inbox.
 _Avoid_: Moderators, staff, admins (an admin is on the team, but not every team member is an admin)
 
+**Lead admin**:
+An admin who can use every Admin Console section and is the only kind of admin who can make someone an admin, set their Admin mandate, or remove them. There is always at least one.
+_Avoid_: Super admin, owner
+
+**Admin mandate**:
+The set of Admin Console sections (Moderation queue, Users, Devotions, Books, …) a Lead admin has given an admin. An admin sees and can act in only those sections.
+_Avoid_: Permissions, role (role is the profile's user/pastor/admin value)
+
+**Change request**:
+A significant Admin Console change (deleting, publishing or unpublishing content, changing a book's price, putting an announcement live) asked for by an admin who isn't a Lead admin. It does nothing until a Lead admin approves it on the Approvals tab; a Lead admin's own changes need no request.
+_Avoid_: Ticket, approval (the decision, not the request)
+
 **Post**:
 Community-space content, visible to all users. Always a distinct table/concept from a Reflection (private, never shared) and a Prayer Request (its own space, its own visibility rules).
 _Avoid_: Reflection, update, share

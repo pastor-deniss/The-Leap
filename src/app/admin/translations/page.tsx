@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BookText, ChevronRight } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/ui/badge";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection } from "@/lib/supabase/authorize";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { interpolate } from "@/lib/i18n/format";
@@ -28,7 +28,7 @@ function needsAttention(item: OverviewItem) {
 }
 
 export default async function TranslationsPage(props: PageProps<"/admin/translations">) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("translations");
   const searchParams = await props.searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const locale = isTranslationLocale(first(searchParams.locale)) ? (first(searchParams.locale) as (typeof TRANSLATION_LOCALES)[number]) : TRANSLATION_LOCALES[0];

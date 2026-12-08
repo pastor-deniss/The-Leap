@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection } from "@/lib/supabase/authorize";
+import { requireLeadOrRequestApproval } from "@/lib/admin-approvals";
 import { translateInBackground } from "@/lib/localization/auto-translate";
 import { toSlug } from "@/lib/slug";
 
@@ -21,7 +22,7 @@ function journeyFields(formData: FormData) {
 }
 
 export async function createJourney(formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("journeys");
 
   const { data, error } = await supabase
     .from("journeys")
@@ -38,7 +39,7 @@ export async function createJourney(formData: FormData) {
 }
 
 export async function updateJourney(id: string, formData: FormData) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("journeys");
 
   const { error } = await supabase
     .from("journeys")
@@ -58,7 +59,8 @@ export async function updateJourney(id: string, formData: FormData) {
 // that day (the day page has nothing to render), so publishing is blocked
 // until every day 1..duration_days has been written.
 export async function publishJourney(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("journeys");
+  await requireLeadOrRequestApproval(supabase, isLead, "publish_journey", id);
 
   const { data: journey } = await supabase
     .from("journeys")
@@ -98,7 +100,8 @@ export async function publishJourney(id: string) {
 }
 
 export async function unpublishJourney(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("journeys");
+  await requireLeadOrRequestApproval(supabase, isLead, "unpublish_journey", id);
 
   const { error } = await supabase
     .from("journeys")
@@ -113,7 +116,8 @@ export async function unpublishJourney(id: string) {
 }
 
 export async function deleteJourney(id: string) {
-  const { supabase } = await requireAdmin();
+  const { supabase, isLead } = await requireAdminSection("journeys");
+  await requireLeadOrRequestApproval(supabase, isLead, "delete_journey", id);
 
   const { error } = await supabase.from("journeys").delete().eq("id", id);
 
@@ -141,7 +145,7 @@ export async function saveJourneyDay(
   dayNumber: number,
   formData: FormData,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("journeys");
 
   const { data, error } = await supabase
     .from("journey_days")

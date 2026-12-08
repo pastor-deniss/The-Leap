@@ -13,7 +13,7 @@ Installed 24 of the 25 skills from [mattpocock/skills](https://github.com/mattpo
 
 ## 2. The Leap — the product
 
-Source: `The_Leap_White_Paper_V1.pdf` (white paper V1.0, Sept 2026), plus mockup screens shared in chat.
+Source: `docs/whitepaper/The_Leap_White_Paper_V1.pdf` (white paper V1.0, Sept 2026), plus mockup screens shared in chat.
 
 A Christ-centered digital discipleship platform — "birthed in Africa, built for the journey everywhere." Core movement: **CONNECT → COMMIT → EVOLVE → ENGAGE**, with **MULTIPLY** as the mature outcome. Tagline: *"Your essential companion in Christ."* Explicitly **not** a Bible app, social network, or AI pastor — the product's job is to help someone find their next concrete step with Christ.
 

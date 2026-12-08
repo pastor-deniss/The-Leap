@@ -2,6 +2,12 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "./server";
+import {
+  allowedAdminSections,
+  canUseAdminSection,
+  isLeadAdmin,
+  type AdminSection,
+} from "@/lib/admin-sections";
 
 /**
  * A page's root layout and the page itself each need the current user, and
@@ -36,7 +42,7 @@ export const getProfile = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("role, is_banned, preferred_language")
+    .select("role, is_banned, preferred_language, is_lead_admin, admin_sections")
     .eq("id", userId)
     .maybeSingle();
 
@@ -79,7 +85,46 @@ export async function requireAdmin(redirectTo = "/") {
 
   const profile = await getProfile(user.id);
 
-  if (!profile || profile.role !== "admin") {
+  if (!profile || profile.role !== "admin" || profile.is_banned) {
+    redirect(redirectTo);
+  }
+
+  return {
+    supabase,
+    user,
+    isLead: isLeadAdmin(profile),
+    sections: allowedAdminSections(profile),
+  };
+}
+
+/**
+ * Like requireAdmin, but the admin's mandate must include `section` (or,
+ * given several, any one of them). Lead admins have every section. Every
+ * admin action names the section it belongs to, so an admin can't use a
+ * section they weren't given by calling its action directly.
+ */
+export async function requireAdminSection(
+  section: AdminSection | readonly AdminSection[],
+  redirectTo = "/admin",
+) {
+  const { supabase, user } = await requireUser();
+
+  const profile = await getProfile(user.id);
+
+  if (!canUseAdminSection(profile, section)) {
+    redirect(redirectTo);
+  }
+
+  return { supabase, user, isLead: isLeadAdmin(profile) };
+}
+
+/** For the Admins tab: granting and removing admin mandates. */
+export async function requireLeadAdmin(redirectTo = "/admin") {
+  const { supabase, user } = await requireUser();
+
+  const profile = await getProfile(user.id);
+
+  if (!isLeadAdmin(profile)) {
     redirect(redirectTo);
   }
 

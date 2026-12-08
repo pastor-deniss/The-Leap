@@ -23,6 +23,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { SuggestibleTextarea } from "@/components/admin/suggestible-textarea";
 import { createClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/authorize";
+import {
+  ADMIN_SECTIONS,
+  isAdminSection,
+  type AdminSection,
+} from "@/lib/admin-sections";
 import { getAdminNotificationCounts } from "@/lib/supabase/admin-notifications";
 import { COUNTRIES, countryFlag } from "@/lib/countries";
 import { getDevotionStatus } from "@/lib/devotion";
@@ -74,21 +79,22 @@ import {
   unpublishJourney,
   updateJourney,
 } from "./journeys-actions";
+import { addAdmin, removeAdmin, updateAdminMandate } from "./admins-actions";
+import { approveChange, declineChange } from "./approvals-actions";
+import type { ApprovalKind, ApprovalPayload } from "@/lib/admin-approvals";
 
 // Saving journeys, devotions and announcements translates them into every
 // language in the background (after()), which runs within this limit.
 export const maxDuration = 300;
 
-type Tab =
-  | "queue"
-  | "users"
-  | "devotions"
-  | "books"
-  | "churches"
-  | "journeys"
-  | "opportunities"
-  | "prayer"
-  | "reports";
+// Every section that lives on this page (translations has its own route),
+// plus the Lead-admin-only Admins tab.
+type Tab = Exclude<AdminSection, "translations"> | "admins" | "approvals";
+
+const ACTIVE_TAB_CLASS =
+  "flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm";
+const TAB_CLASS =
+  "flex shrink-0 items-center gap-1.5 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm";
 
 type ReportPeriod = "month" | "quarter" | "year";
 
@@ -256,24 +262,9 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const tabParam = Array.isArray(searchParams.tab)
     ? searchParams.tab[0]
     : searchParams.tab;
-  const tab: Tab =
-    tabParam === "users"
-      ? "users"
-      : tabParam === "devotions"
-        ? "devotions"
-        : tabParam === "books"
-          ? "books"
-          : tabParam === "churches"
-            ? "churches"
-            : tabParam === "journeys"
-              ? "journeys"
-              : tabParam === "opportunities"
-                ? "opportunities"
-                : tabParam === "prayer"
-                  ? "prayer"
-                  : tabParam === "reports"
-                    ? "reports"
-                    : "queue";
+  const errorParam = Array.isArray(searchParams.error)
+    ? searchParams.error[0]
+    : searchParams.error;
   const editIdParam = Array.isArray(searchParams.edit)
     ? searchParams.edit[0]
     : searchParams.edit;
@@ -292,8 +283,22 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const period: ReportPeriod =
     periodParam === "quarter" ? "quarter" : periodParam === "year" ? "year" : "month";
 
-  await requireAdmin();
+  const { isLead, sections } = await requireAdmin();
   const t = getDictionary(await getLocale()).admin;
+
+  // Only the sections in this admin's mandate are shown; asking for any
+  // other tab falls back to the first one they have.
+  const pageTabs: Tab[] = [
+    ...sections.filter((s): s is Exclude<AdminSection, "translations"> => s !== "translations"),
+    ...(isLead ? (["approvals", "admins"] as const) : []),
+  ];
+  const requestedTab =
+    tabParam === "admins" || tabParam === "approvals" || (isAdminSection(tabParam) && tabParam !== "translations")
+      ? (tabParam as Tab)
+      : "queue";
+  const tab: Tab | null = pageTabs.includes(requestedTab)
+    ? requestedTab
+    : (pageTabs[0] ?? null);
 
   const supabase = await createClient();
   const { openReportsCount, pendingApplicationsCount, pendingBooksCount } =
@@ -302,6 +307,60 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   const booksNotificationCount =
     (pendingApplicationsCount ?? 0) + (pendingBooksCount ?? 0);
 
+  const { count: pendingApprovalsCount } = isLead
+    ? await supabase
+        .from("admin_change_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending")
+    : { count: 0 };
+
+  const noticeParam = Array.isArray(searchParams.notice)
+    ? searchParams.notice[0]
+    : searchParams.notice;
+  const notice =
+    noticeParam === "approval_requested"
+      ? t.approvals.requested
+      : noticeParam === "approval_failed"
+        ? t.approvals.requestFailed
+        : null;
+
+  const navItems: {
+    key: AdminSection | "askPd" | "admins" | "approvals";
+    href: string;
+    label: string;
+    badge?: number;
+  }[] = [
+    ...ADMIN_SECTIONS.filter((s) => sections.includes(s)).map((s) => ({
+      key: s,
+      href:
+        s === "translations"
+          ? "/admin/translations"
+          : s === "queue"
+            ? "/admin"
+            : `/admin?tab=${s}`,
+      label: s === "prayer" ? t.page.tabs.announcements : t.page.tabs[s],
+      badge:
+        s === "queue"
+          ? openReportsCount
+          : s === "books"
+            ? booksNotificationCount
+            : undefined,
+    })),
+    // Every admin is on the PD team, so Ask PD isn't part of the mandate.
+    { key: "askPd", href: "/ask-pd/inbox", label: t.page.tabs.askPd },
+    ...(isLead
+      ? [
+          {
+            key: "approvals" as const,
+            href: "/admin?tab=approvals",
+            label: t.page.tabs.approvals,
+            badge: pendingApprovalsCount ?? 0,
+          },
+          { key: "admins" as const, href: "/admin?tab=admins", label: t.page.tabs.admins },
+        ]
+      : []),
+  ];
+
   return (
     <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 overflow-hidden px-6 py-10">
       <PatternCorner corner="top-right" />
@@ -309,116 +368,37 @@ export default async function AdminPage(props: PageProps<"/admin">) {
       <h1 className="text-2xl font-heading font-semibold">{t.page.heading}</h1>
 
       <div className="-mx-6 flex gap-4 overflow-x-auto border-b px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Link
-          href="/admin"
-          className={
-            tab === "queue"
-              ? "flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "flex shrink-0 items-center gap-1.5 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.queue}
-          {!!openReportsCount && <TabBadge count={openReportsCount} />}
-        </Link>
-        <Link
-          href="/admin?tab=users"
-          className={
-            tab === "users"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.users}
-        </Link>
-        <Link
-          href="/admin?tab=devotions"
-          className={
-            tab === "devotions"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.devotions}
-        </Link>
-        <Link
-          href="/admin?tab=books"
-          className={
-            tab === "books"
-              ? "flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "flex shrink-0 items-center gap-1.5 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.books}
-          {!!booksNotificationCount && <TabBadge count={booksNotificationCount} />}
-        </Link>
-        <Link
-          href="/admin?tab=churches"
-          className={
-            tab === "churches"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.churches}
-        </Link>
-        <Link
-          href="/admin?tab=journeys"
-          className={
-            tab === "journeys"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.journeys}
-        </Link>
-        <Link
-          href="/admin?tab=opportunities"
-          className={
-            tab === "opportunities"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.opportunities}
-        </Link>
-        <Link
-          href="/ask-pd/inbox"
-          className="shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-        >
-          {t.page.tabs.askPd}
-        </Link>
-        <Link
-          href="/admin?tab=prayer"
-          className={
-            tab === "prayer"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.announcements}
-        </Link>
-        <Link
-          href="/admin/translations"
-          className="shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-        >
-          {t.page.tabs.translations}
-        </Link>
-        <Link
-          href="/admin?tab=reports"
-          className={
-            tab === "reports"
-              ? "shrink-0 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm"
-              : "shrink-0 rounded-t-md px-2 -mx-2 pb-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10 hover:shadow-sm"
-          }
-        >
-          {t.page.tabs.reports}
-        </Link>
+        {navItems.map((item) => (
+          <Link
+            key={item.key}
+            href={item.href}
+            className={item.key === tab ? ACTIVE_TAB_CLASS : TAB_CLASS}
+          >
+            {item.label}
+            {!!item.badge && <TabBadge count={item.badge} />}
+          </Link>
+        ))}
       </div>
 
-      {tab === "queue" ? (
+      {notice && (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
+          {notice}
+        </p>
+      )}
+
+      {tab === null ? (
+        <div className="flex flex-col items-center gap-3 py-12 text-center">
+          <Inbox className="size-8 text-muted-foreground/50" />
+          <p className="text-sm text-muted-foreground">{t.admins.noSections}</p>
+        </div>
+      ) : tab === "approvals" ? (
+        <ApprovalsAdmin />
+      ) : tab === "admins" ? (
+        <AdminsAdmin error={errorParam} />
+      ) : tab === "queue" ? (
         <ModerationQueue />
       ) : tab === "users" ? (
-        <UsersList />
+        <UsersList viewerIsLead={isLead} />
       ) : tab === "devotions" ? (
         <DevotionsAdmin editId={editIdParam} />
       ) : tab === "books" ? (
@@ -592,7 +572,263 @@ async function ModerationQueue() {
   );
 }
 
-async function UsersList() {
+type ChangeRequestRow = {
+  id: string;
+  kind: ApprovalKind;
+  target_label: string | null;
+  payload: ApprovalPayload;
+  created_at: string;
+  profiles: { display_name: string | null } | null;
+};
+
+// Lead admins only: significant changes other admins asked for.
+async function ApprovalsAdmin() {
+  const supabase = await createClient();
+  const locale = await getLocale();
+  const t = getDictionary(locale).admin;
+
+  const { data: requests, error } = await supabase
+    .from("admin_change_requests")
+    .select(
+      "id, kind, target_label, payload, created_at, profiles!admin_change_requests_requested_by_fkey(display_name)",
+    )
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .returns<ChangeRequestRow[]>();
+
+  if (error) {
+    console.error("Failed to load change requests", error);
+  }
+
+  const rows = requests ?? [];
+
+  if (rows.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-12 text-center">
+        <Inbox className="size-8 text-muted-foreground/50" />
+        <p className="text-sm text-muted-foreground">{t.approvals.empty}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t.approvals.intro}</p>
+      <div className="divide-y rounded-xl border bg-card">
+        {rows.map((r) => {
+          const detail =
+            r.kind === "book_price"
+              ? r.payload.price_usd?.trim()
+                ? interpolate(t.approvals.newPrice, { price: r.payload.price_usd.trim() })
+                : t.approvals.makeFree
+              : r.kind === "activate_announcement"
+                ? interpolate(t.approvals.forDays, { days: String(r.payload.days ?? 7) })
+                : r.kind === "publish_devotion" && r.payload.publish_date
+                  ? interpolate(t.approvals.publishOn, {
+                      date: formatDate(locale, r.payload.publish_date),
+                    })
+                  : r.kind === "edit_live_announcement"
+                    ? interpolate(t.approvals.newWording, {
+                        title: String(r.payload.announcement?.title ?? ""),
+                      })
+                    : null;
+
+          return (
+            <div key={r.id} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto]">
+              <div className="min-w-0 space-y-1">
+                <p className="font-mono text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {interpolate(t.approvals.requestedBy, {
+                    name: r.profiles?.display_name ?? t.shared.noName,
+                    date: formatDate(locale, r.created_at),
+                  })}
+                </p>
+                <p className="text-sm">
+                  <span className="font-semibold">{t.approvals.kinds[r.kind]}</span>
+                  {": "}
+                  {r.target_label ?? t.approvals.untitled}
+                </p>
+                {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+              </div>
+              <div className="flex flex-row gap-2 sm:flex-col sm:min-w-[110px]">
+                <form action={approveChange.bind(null, r.id)}>
+                  <SubmitButton size="sm" className="w-full">
+                    {t.approvals.approve}
+                  </SubmitButton>
+                </form>
+                <form action={declineChange.bind(null, r.id)}>
+                  <SubmitButton size="sm" variant="outline" className="w-full">
+                    {t.approvals.decline}
+                  </SubmitButton>
+                </form>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+type AdminProfileRow = {
+  id: string;
+  display_name: string | null;
+  is_lead_admin: boolean;
+  admin_sections: string[];
+};
+
+function MandateFields({
+  t,
+  isLead,
+  sections,
+  idPrefix,
+}: {
+  t: AdminMessages;
+  isLead: boolean;
+  sections: readonly string[];
+  idPrefix: string;
+}) {
+  return (
+    <div className="space-y-3">
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="is_lead"
+          defaultChecked={isLead}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span>
+          <span className="font-medium">{t.admins.leadAdmin}</span>
+          <span className="block text-xs text-muted-foreground">
+            {t.admins.leadAdminHint}
+          </span>
+        </span>
+      </label>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-xs text-muted-foreground">
+          {t.admins.sectionsLegend}
+        </legend>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+          {ADMIN_SECTIONS.map((s) => (
+            <label
+              key={s}
+              htmlFor={`${idPrefix}-${s}`}
+              className="flex items-center gap-2 text-sm"
+            >
+              <input
+                id={`${idPrefix}-${s}`}
+                type="checkbox"
+                name="sections"
+                value={s}
+                defaultChecked={isLead || sections.includes(s)}
+                className="size-4 accent-primary"
+              />
+              {s === "prayer" ? t.page.tabs.announcements : t.page.tabs[s]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+// Lead admins only: who is an admin, and which sections each may use.
+async function AdminsAdmin({ error }: { error: string | undefined }) {
+  const supabase = await createClient();
+  const t = getDictionary(await getLocale()).admin;
+
+  const [{ data: admins, error: loadError }, { data: emails }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, display_name, is_lead_admin, admin_sections")
+        .eq("role", "admin")
+        .order("display_name", { ascending: true })
+        .returns<AdminProfileRow[]>(),
+      supabase.from("profile_emails").select("id, email").returns<ProfileEmailRow[]>(),
+    ]);
+
+  if (loadError) {
+    console.error("Failed to load admins", loadError);
+  }
+
+  const emailById = new Map((emails ?? []).map((e) => [e.id, e.email]));
+  const rows = admins ?? [];
+  const errorMessage =
+    error === "not_found"
+      ? t.admins.errors.notFound
+      : error === "last_lead"
+        ? t.admins.errors.lastLead
+        : error
+          ? t.admins.errors.failed
+          : null;
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">{t.admins.intro}</p>
+
+      {errorMessage && (
+        <p className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+          {errorMessage}
+        </p>
+      )}
+
+      <div className="divide-y rounded-xl border bg-card">
+        {rows.map((a) => (
+          <div key={a.id} className="space-y-3 p-4">
+            <div className="flex items-center gap-2.5">
+              <Avatar name={a.display_name} className="size-7 text-[10px]" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span>{a.display_name ?? t.shared.noName}</span>
+                  <Badge variant={a.is_lead_admin ? "default" : "secondary"}>
+                    {a.is_lead_admin ? t.admins.leadAdmin : t.users.admin}
+                  </Badge>
+                </div>
+                {emailById.get(a.id) && (
+                  <div className="text-xs text-muted-foreground">
+                    {emailById.get(a.id)}
+                  </div>
+                )}
+              </div>
+            </div>
+            <form
+              action={updateAdminMandate.bind(null, a.id)}
+              className="space-y-3"
+            >
+              <MandateFields
+                t={t}
+                isLead={a.is_lead_admin}
+                sections={a.admin_sections}
+                idPrefix={a.id}
+              />
+              <div className="flex flex-wrap gap-2">
+                <SubmitButton size="sm">{t.admins.saveMandate}</SubmitButton>
+              </div>
+            </form>
+            <form action={removeAdmin.bind(null, a.id)}>
+              <SubmitButton size="sm" variant="destructive">
+                {t.admins.removeAdmin}
+              </SubmitButton>
+            </form>
+          </div>
+        ))}
+      </div>
+
+      <form action={addAdmin} className="space-y-3 rounded-xl border bg-card p-4">
+        <h2 className="font-heading font-semibold">{t.admins.addHeading}</h2>
+        <div className="space-y-1.5">
+          <Label htmlFor="admin-email">{t.admins.email}</Label>
+          <Input id="admin-email" name="email" type="email" required />
+          <p className="text-xs text-muted-foreground">{t.admins.emailHint}</p>
+        </div>
+        <MandateFields t={t} isLead={false} sections={[]} idPrefix="new-admin" />
+        <SubmitButton size="sm">{t.admins.add}</SubmitButton>
+      </form>
+    </div>
+  );
+}
+
+async function UsersList({ viewerIsLead }: { viewerIsLead: boolean }) {
   const supabase = await createClient();
   const t = getDictionary(await getLocale()).admin;
 
@@ -708,19 +944,22 @@ async function UsersList() {
                       </SubmitButton>
                     </form>
                   )}
-                  <form
-                    action={(p.is_banned ? unbanUser : banUser).bind(
-                      null,
-                      p.id,
-                    )}
-                  >
-                    <SubmitButton
-                      size="sm"
-                      variant={p.is_banned ? "outline" : "destructive"}
+                  {/* Only a Lead admin may ban an admin (set_user_banned). */}
+                  {(p.role !== "admin" || viewerIsLead) && (
+                    <form
+                      action={(p.is_banned ? unbanUser : banUser).bind(
+                        null,
+                        p.id,
+                      )}
                     >
-                      {p.is_banned ? t.users.unban : t.users.ban}
-                    </SubmitButton>
-                  </form>
+                      <SubmitButton
+                        size="sm"
+                        variant={p.is_banned ? "outline" : "destructive"}
+                      >
+                        {p.is_banned ? t.users.unban : t.users.ban}
+                      </SubmitButton>
+                    </form>
+                  )}
                   </div>
                 </td>
               </tr>

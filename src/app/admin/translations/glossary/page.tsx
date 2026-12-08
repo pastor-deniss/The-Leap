@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Input } from "@/components/ui/input";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection } from "@/lib/supabase/authorize";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { LOCALE_INFO } from "@/lib/i18n/locales";
@@ -14,7 +14,7 @@ import {
 import { deleteGlossaryTerm, saveGlossaryTerm } from "../actions";
 
 export default async function GlossaryPage(props: PageProps<"/admin/translations/glossary">) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("translations");
   const searchParams = await props.searchParams;
   const param = Array.isArray(searchParams.locale) ? searchParams.locale[0] : searchParams.locale;
   const locale = isTranslationLocale(param) ? param : TRANSLATION_LOCALES[0];

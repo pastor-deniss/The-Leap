@@ -6,7 +6,7 @@ A build-ready V1 (MVP) implementation plan for The Leap — architecture/stack, 
 
 ## Notes
 
-- Source of truth for vision/brand/content: `~/Desktop/The_Leap_White_Paper_V1.pdf` (White Paper V1.0, Sept 2026). Its §14 already fully specifies Day 1–7 of the "Faith in Christ" journey content — that's an asset to transcribe, not a decision to make.
+- Source of truth for vision/brand/content: `docs/whitepaper/The_Leap_White_Paper_V1.pdf` (White Paper V1.0, Sept 2026). Its §14 already fully specifies Day 1–7 of the "Faith in Christ" journey content — that's an asset to transcribe, not a decision to make.
 - Domain vocabulary lives in [CONTEXT.md](../../CONTEXT.md) — consult `domain-modeling` when new terms come up.
 - Platform is a **web app** (not native mobile), built solo with AI-assisted coding tools. No dev team, no agency.
 - No monetization/payments in V1 — the white paper's own priority list has none, so pricing/payment-processor decisions are irrelevant until a later map. **Partially reopened**: [`.scratch/author-publishing/`](../author-publishing/map.md) introduces payments specifically for premium Books/Devotion content — the rest of V1 stays free per this line.

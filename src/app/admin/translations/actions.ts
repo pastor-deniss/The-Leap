@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection } from "@/lib/supabase/authorize";
 import { CONTENT_TYPES, type ContentType } from "@/lib/localization/content";
 import {
   isContentType,
@@ -38,7 +38,7 @@ export async function draftWithAI(
   locale: string,
   { force = true }: { force?: boolean } = {},
 ): Promise<DraftActionResult> {
-  const { supabase } = await requireAdmin("/");
+  const { supabase } = await requireAdminSection("translations");
   if (!isContentType(type) || !isTranslationLocale(locale)) {
     return { ok: false, error: "Invalid request." };
   }
@@ -66,7 +66,7 @@ function readFields(
  * `intent`. Redirects back to the editor with the outcome.
  */
 export async function reviewTranslation(formData: FormData) {
-  const { supabase, user } = await requireAdmin("/");
+  const { supabase, user } = await requireAdminSection("translations");
   const type = formData.get("type");
   const id = String(formData.get("id") ?? "");
   const locale = formData.get("locale");
@@ -153,7 +153,7 @@ export async function reviewTranslation(formData: FormData) {
 // ── Glossary ────────────────────────────────────────────────────────────
 
 export async function saveGlossaryTerm(formData: FormData) {
-  const { supabase, user } = await requireAdmin("/");
+  const { supabase, user } = await requireAdminSection("translations");
   const locale = formData.get("locale");
   if (!isTranslationLocale(locale)) redirect("/admin/translations/glossary");
   const id = String(formData.get("id") ?? "");
@@ -176,7 +176,7 @@ export async function saveGlossaryTerm(formData: FormData) {
 }
 
 export async function deleteGlossaryTerm(formData: FormData) {
-  const { supabase } = await requireAdmin("/");
+  const { supabase } = await requireAdminSection("translations");
   const id = String(formData.get("id") ?? "");
   if (id) {
     const { error } = await supabase.from("glossary_terms").delete().eq("id", id);

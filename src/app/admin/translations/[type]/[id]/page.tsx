@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { Badge } from "@/components/ui/badge";
-import { requireAdmin } from "@/lib/supabase/authorize";
+import { requireAdminSection } from "@/lib/supabase/authorize";
 import { getLocale } from "@/lib/i18n/get-locale";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatDate, formatTime, interpolate } from "@/lib/i18n/format";
@@ -20,7 +20,7 @@ const RESULTS = ["saved", "published", "unpublished", "sent_back", "incomplete",
 export default async function TranslationEditorPage(
   props: PageProps<"/admin/translations/[type]/[id]">,
 ) {
-  const { supabase } = await requireAdmin();
+  const { supabase } = await requireAdminSection("translations");
   const { type, id } = await props.params;
   const searchParams = await props.searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
