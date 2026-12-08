@@ -6,6 +6,7 @@ import {
   allowedAdminSections,
   canUseAdminSection,
   isLeadAdmin,
+  isPdTeamMember,
   type AdminSection,
 } from "@/lib/admin-sections";
 
@@ -131,20 +132,16 @@ export async function requireLeadAdmin(redirectTo = "/admin") {
   return { supabase, user };
 }
 
-export function isPdTeamRole(role: string | null | undefined): boolean {
-  return role === "pastor" || role === "admin";
-}
-
 /**
- * For the Ask PD inbox and its actions: Pastor Deniss and the PD team
- * (role 'pastor' or 'admin') only.
+ * For the Ask PD inbox and its actions: the PD team only — pastors, and
+ * admins whose mandate includes Ask PD (see isPdTeamMember).
  */
 export async function requirePdTeam(redirectTo = "/") {
   const { supabase, user } = await requireUser();
 
   const profile = await getProfile(user.id);
 
-  if (!profile || profile.is_banned || !isPdTeamRole(profile.role)) {
+  if (!isPdTeamMember(profile)) {
     redirect(redirectTo);
   }
 

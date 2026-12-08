@@ -5,6 +5,7 @@ import {
   canUseAdminSection,
   isAdminSection,
   isLeadAdmin,
+  isPdTeamMember,
 } from "./admin-sections";
 
 describe("admin mandates", () => {
@@ -40,5 +41,14 @@ describe("admin mandates", () => {
   it("recognises section names", () => {
     expect(isAdminSection("journeys")).toBe(true);
     expect(isAdminSection("admins")).toBe(false);
+  });
+
+  it("puts pastors, Lead admins and admins given Ask PD on the PD team", () => {
+    expect(isPdTeamMember({ role: "pastor" })).toBe(true);
+    expect(isPdTeamMember({ role: "pastor", is_banned: true })).toBe(false);
+    expect(isPdTeamMember({ role: "admin", is_lead_admin: true })).toBe(true);
+    expect(isPdTeamMember({ role: "admin", admin_sections: ["askpd"] })).toBe(true);
+    expect(isPdTeamMember({ role: "admin", admin_sections: ["journeys"] })).toBe(false);
+    expect(isPdTeamMember({ role: "user" })).toBe(false);
   });
 });

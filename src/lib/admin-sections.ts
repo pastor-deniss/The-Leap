@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS = [
   "churches",
   "journeys",
   "opportunities",
+  "askpd",
   "prayer",
   "translations",
   "reports",
@@ -51,6 +52,15 @@ export function allowedAdminSections(
   if (profile.is_lead_admin) return [...ADMIN_SECTIONS];
   const granted = new Set(profile.admin_sections ?? []);
   return ADMIN_SECTIONS.filter((s) => granted.has(s));
+}
+
+/**
+ * The PD team, who read and answer Ask PD: pastors, plus admins whose
+ * mandate includes Ask PD (Lead admins always do).
+ */
+export function isPdTeamMember(profile: AdminAccessProfile | null | undefined) {
+  if (!profile || profile.is_banned) return false;
+  return profile.role === "pastor" || canUseAdminSection(profile, "askpd");
 }
 
 export function canUseAdminSection(

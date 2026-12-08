@@ -69,8 +69,8 @@ The human channel to Pastor Deniss ("PD", The Leap's founder) and the PD team: a
 _Avoid_: Support ticket, chat, contact form
 
 **PD team**:
-Pastor Deniss plus the pastors and coaches he approves (profile role `pastor`, or `admin`), who read and answer Ask PD requests from the shared inbox.
-_Avoid_: Moderators, staff, admins (an admin is on the team, but not every team member is an admin)
+Pastor Deniss plus the pastors and coaches he approves (profile role `pastor`), and the admins whose Admin mandate includes Ask PD (Lead admins always do), who read and answer Ask PD requests from the shared inbox.
+_Avoid_: Moderators, staff, admins (an admin is on the team only if given Ask PD, and not every team member is an admin)
 
 **Lead admin**:
 An admin who can use every Admin Console section and is the only kind of admin who can make someone an admin, set their Admin mandate, or remove them. There is always at least one.

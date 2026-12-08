@@ -89,7 +89,22 @@ export const maxDuration = 300;
 
 // Every section that lives on this page (translations has its own route),
 // plus the Lead-admin-only Admins tab.
-type Tab = Exclude<AdminSection, "translations"> | "admins" | "approvals";
+// Sections with their own route (translations, Ask PD) aren't tabs here.
+type PageSection = Exclude<AdminSection, "translations" | "askpd">;
+type Tab = PageSection | "admins" | "approvals";
+
+const OWN_ROUTE: Partial<Record<AdminSection, string>> = {
+  translations: "/admin/translations",
+  askpd: "/ask-pd/inbox",
+};
+
+function sectionLabel(t: AdminMessages, s: AdminSection) {
+  return s === "prayer"
+    ? t.page.tabs.announcements
+    : s === "askpd"
+      ? t.page.tabs.askPd
+      : t.page.tabs[s];
+}
 
 const ACTIVE_TAB_CLASS =
   "flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 border-primary px-2 -mx-2 pb-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 hover:shadow-sm";
@@ -289,11 +304,11 @@ export default async function AdminPage(props: PageProps<"/admin">) {
   // Only the sections in this admin's mandate are shown; asking for any
   // other tab falls back to the first one they have.
   const pageTabs: Tab[] = [
-    ...sections.filter((s): s is Exclude<AdminSection, "translations"> => s !== "translations"),
+    ...sections.filter((s): s is PageSection => !OWN_ROUTE[s]),
     ...(isLead ? (["approvals", "admins"] as const) : []),
   ];
   const requestedTab =
-    tabParam === "admins" || tabParam === "approvals" || (isAdminSection(tabParam) && tabParam !== "translations")
+    tabParam === "admins" || tabParam === "approvals" || (isAdminSection(tabParam) && !OWN_ROUTE[tabParam])
       ? (tabParam as Tab)
       : "queue";
   const tab: Tab | null = pageTabs.includes(requestedTab)
@@ -325,20 +340,15 @@ export default async function AdminPage(props: PageProps<"/admin">) {
         : null;
 
   const navItems: {
-    key: AdminSection | "askPd" | "admins" | "approvals";
+    key: AdminSection | "admins" | "approvals";
     href: string;
     label: string;
     badge?: number;
   }[] = [
     ...ADMIN_SECTIONS.filter((s) => sections.includes(s)).map((s) => ({
       key: s,
-      href:
-        s === "translations"
-          ? "/admin/translations"
-          : s === "queue"
-            ? "/admin"
-            : `/admin?tab=${s}`,
-      label: s === "prayer" ? t.page.tabs.announcements : t.page.tabs[s],
+      href: OWN_ROUTE[s] ?? (s === "queue" ? "/admin" : `/admin?tab=${s}`),
+      label: sectionLabel(t, s),
       badge:
         s === "queue"
           ? openReportsCount
@@ -346,8 +356,6 @@ export default async function AdminPage(props: PageProps<"/admin">) {
             ? booksNotificationCount
             : undefined,
     })),
-    // Every admin is on the PD team, so Ask PD isn't part of the mandate.
-    { key: "askPd", href: "/ask-pd/inbox", label: t.page.tabs.askPd },
     ...(isLead
       ? [
           {
@@ -722,7 +730,7 @@ function MandateFields({
                 defaultChecked={isLead || sections.includes(s)}
                 className="size-4 accent-primary"
               />
-              {s === "prayer" ? t.page.tabs.announcements : t.page.tabs[s]}
+              {sectionLabel(t, s)}
             </label>
           ))}
         </div>
